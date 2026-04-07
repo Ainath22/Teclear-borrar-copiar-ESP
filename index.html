@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>¡A Practicar el Teclado!</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Nunito', sans-serif; background: #f0f7ff; padding: 1.5rem 1rem; color: #333; }
+    
+    .titulo { text-align: center; font-family: 'Fredoka One', cursive; font-size: 2.2rem; color: #4f46e5; margin-bottom: 0.5rem; }
+    .subtitulo { text-align: center; font-size: 1rem; color: #666; margin-bottom: 1.5rem; font-weight: 700; }
+    
+    .progreso { display: flex; justify-content: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+    .burbuja { width: 35px; height: 35px; border-radius: 50%; border: 2px solid #d1d5db; background: white; display: flex; align-items: center; justify-content: center; font-family: 'Fredoka One'; color: #ccc; }
+    .burbuja.ok { background: #4ade80; border-color: #16a34a; color: white; }
+    
+    .estrellas { text-align: center; font-size: 1.6rem; margin-bottom: 1.5rem; min-height: 2.5rem; }
+
+    .ejercicios-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; max-width: 1000px; margin: 0 auto 2rem; }
+    
+    .tarjeta { border-radius: 20px; padding: 1.2rem; position: relative; border: 3px solid #e2e8f0; background: white; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+    .tarjeta.completada { border-color: #4ade80; background: #f0fdf4; }
+
+    .tarjeta-titulo { font-family: 'Fredoka One'; font-size: 1.1rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px; color: #1e293b; }
+    .instruccion { font-size: 0.85rem; color: #64748b; margin-bottom: 0.8rem; font-weight: 700; }
+
+    textarea, .input-copia { 
+      width: 100%; border-radius: 12px; border: 2px solid #cbd5e1; padding: 0.6rem; 
+      font-family: 'Nunito'; font-size: 1.1rem; font-weight: 800; resize: none; outline: none; transition: 0.2s;
+    }
+
+    .edit-area { background: #fffbeb; border-style: dashed; margin-bottom: 8px; }
+    .write-area { background: #fff; margin-bottom: 4px; }
+    
+    textarea.correcto, .input-copia.correcto { border-color: #22c55e !important; background: #f0fdf4 !important; border-style: solid !important; }
+    
+    .emoji-estado { position: absolute; top: 12px; right: 15px; font-size: 1.4rem; }
+
+    /* SECCIÓN COPIAR */
+    .seccion-copiar { max-width: 1000px; margin: 3rem auto; background: #fff; padding: 2rem; border-radius: 24px; border: 4px solid #818cf8; }
+    .titulo-copiar { font-family: 'Fredoka One'; color: #4338ca; text-align: center; margin-bottom: 1.5rem; font-size: 1.8rem; }
+    .grid-copiar { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; }
+    .item-copiar { display: flex; flex-direction: column; gap: 5px; }
+    .etiqueta-copiar { font-weight: 800; font-size: 0.8rem; color: #6366f1; }
+
+    .btn-reinicio { display: block; margin: 2rem auto; padding: 10px 20px; font-family: 'Fredoka One'; background: #f43f5e; color: white; border: none; border-radius: 10px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div class="titulo">⌨️ ¡A Practicar!</div>
+  <div class="subtitulo">Paso 1: Corrige y escribe. Paso 2: ¡Copia todo al final!</div>
+
+  <div class="progreso" id="progreso"></div>
+  <div class="estrellas" id="estrellas"></div>
+
+  <div class="ejercicios-grid" id="ejercicios"></div>
+
+  <!-- NUEVA SECCIÓN: COPIAR PALABRAS -->
+  <div class="seccion-copiar" id="seccionCopia">
+    <div class="titulo-copiar">📋 Desafío Final: Copiado</div>
+    <div class="subtitulo" style="margin-bottom: 1.5rem;">Escribe aquí las palabras que ya corregiste arriba:</div>
+    <div class="grid-copiar" id="gridCopia"></div>
+    <div id="mensajeFinal" style="text-align: center; margin-top: 1.5rem; font-family: 'Fredoka One'; color: #059669; font-size: 1.2rem;"></div>
+  </div>
+
+  <button class="btn-reinicio" onclick="location.reload()">🔄 Reiniciar Todo</button>
+
+  <script>
+    const ejercicios = [
+      { id: 0, icon:'🌞', error:'Solll', correcto:'Sol', instruccion:'Borra las letras de más' },
+      { id: 1, icon:'🌸', error:'Casssa', correcto:'Casa', instruccion:'Arregla la palabra' },
+      { id: 2, icon:'🐸', error:'Peerrro', correcto:'Perro', instruccion:'Quita las letras extra' },
+      { id: 3, icon:'🐟', error:'Ma123ma', correcto:'Mama', instruccion:'Borra los números' },
+      { id: 4, icon:'🦄', error:'Gatoo', correcto:'Gato', instruccion:'Corrige el final' },
+      { id: 5, icon:'🍎', error:'Manzaana', correcto:'Manzana', instruccion:'Escribe bien la fruta' }
+    ];
+
+    function construir() {
+      const grid = document.getElementById('ejercicios');
+      const prog = document.getElementById('progreso');
+      const gridCopia = document.getElementById('gridCopia');
+      
+      grid.innerHTML = '';
+      prog.innerHTML = '';
+      gridCopia.innerHTML = '';
+
+      ejercicios.forEach((ej, i) => {
+        // 1. Burbujas superiores
+        const b = document.createElement('div');
+        b.className = 'burbuja';
+        b.id = `burbuja-${i}`;
+        b.textContent = i + 1;
+        prog.appendChild(b);
+
+        // 2. Tarjetas de práctica
+        const t = document.createElement('div');
+        t.className = `tarjeta`;
+        t.id = `tarjeta-${i}`;
+        t.innerHTML = `
+          <div class="tarjeta-titulo">${ej.icon} ${ej.error}</div>
+          <div class="instruccion">${ej.instruccion}</div>
+          <textarea class="edit-area" rows="1" data-id="${i}">${ej.error}</textarea>
+          <textarea class="write-area" rows="1" placeholder="Escribe aquí..." data-id="${i}"></textarea>
+          <div class="emoji-estado" id="emoji-${i}">✏️</div>
+        `;
+        grid.appendChild(t);
+
+        // 3. Cuadros de copiado al final
+        const itemCopia = document.createElement('div');
+        itemCopia.className = 'item-copiar';
+        itemCopia.innerHTML = `
+          <span class="etiqueta-copiar">Palabra ${i+1}</span>
+          <input type="text" class="input-copia" data-index="${i}" placeholder="?">
+        `;
+        gridCopia.appendChild(itemCopia);
+
+        // Eventos
+        const inputsTarjeta = t.querySelectorAll('textarea');
+        inputsTarjeta.forEach(input => {
+          input.addEventListener('input', () => verificarTarjeta(i));
+        });
+      });
+
+      // Eventos para los cuadros de copia
+      document.querySelectorAll('.input-copia').forEach(inp => {
+        inp.addEventListener('input', verificarCopiaFinal);
+      });
+
+      actualizarEstrellas();
+    }
+
+    function verificarTarjeta(index) {
+      const tarjeta = document.getElementById(`tarjeta-${index}`);
+      const edit = tarjeta.querySelector('.edit-area');
+      const write = tarjeta.querySelector('.write-area');
+      const emoji = document.getElementById(`emoji-${index}`);
+      const burbuja = document.getElementById(`burbuja-${index}`);
+      
+      const sol = ejercicios[index].correcto.toLowerCase();
+      const v1 = edit.value.trim().toLowerCase();
+      const v2 = write.value.trim().toLowerCase();
+
+      if (v1 === sol) edit.classList.add('correcto'); else edit.classList.remove('correcto');
+      if (v2 === sol) write.classList.add('correcto'); else write.classList.remove('correcto');
+
+      if (v1 === sol && v2 === sol) {
+        tarjeta.classList.add('completada');
+        burbuja.classList.add('ok');
+        burbuja.textContent = '✓';
+        emoji.textContent = '✅';
+      } else {
+        tarjeta.classList.remove('completada');
+        burbuja.classList.remove('ok');
+        burbuja.textContent = index + 1;
+        emoji.textContent = '✏️';
+      }
+      actualizarEstrellas();
+    }
+
+    function verificarCopiaFinal() {
+      const inputs = document.querySelectorAll('.input-copia');
+      let todasCorrectas = true;
+
+      inputs.forEach((inp, i) => {
+        const valor = inp.value.trim().toLowerCase();
+        const correcta = ejercicios[i].correcto.toLowerCase();
+
+        if (valor === correcta) {
+          inp.classList.add('correcto');
+        } else {
+          inp.classList.remove('correcto');
+          todasCorrectas = false;
+        }
+      });
+
+      const msg = document.getElementById('mensajeFinal');
+      if (todasCorrectas) {
+        msg.textContent = "🏆 ¡Felicidades! Has copiado todas las palabras perfectamente.";
+      } else {
+        msg.textContent = "";
+      }
+    }
+
+    function actualizarEstrellas() {
+      const done = document.querySelectorAll('.tarjeta.completada').length;
+      const total = ejercicios.length;
+      let txt = '';
+      for(let i=0; i<total; i++) {
+        txt += i < done ? '🌟' : '⭐';
+      }
+      document.getElementById('estrellas').textContent = done === total ? "✨ ¡PRIMERA PARTE LISTA! Ahora copia abajo ✨" : txt;
+    }
+
+    construir();
+  </script>
+</body>
+</html>
